@@ -1,0 +1,73 @@
+- name: Install k0sctl
+  ansible.builtin.command: 
+    cmd: /usr/local/go/bin/go install github.com/k0sproject/k0sctl@latest
+    creates: /usr/local/bin/k0sctl
+  environment:
+    GOBIN: /usr/local/bin
+- name: create /data/k0s
+  ansible.builtin.file:
+    path: /data/k0s
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ group }}"
+    mode: "0755"
+- name: add k0sctl to the dir
+  ansible.builtin.template:
+    src: k0sctl.yaml.j2
+    dest: /data/k0s/k0sctl.yaml
+    owner: "{{ user }}"
+    group: "{{ group }}"
+    mode: "0644"
+- name: Generate SSH key on {{ k0sctl_runner }}
+  ansible.builtin.command:
+    cmd: ssh-keygen -t ed25519 -N "" -f "/home/{{ user }}/.ssh/id_ed25519"
+    creates: "/home/{{ user }}/.ssh/id_ed25519"
+  become: false
+  run_once: true
+  delegate_to: "{{ k0sctl_runner }}"
+- name: Read public key
+  ansible.builtin.slurp:
+    src: "/home/{{ user }}/.ssh/id_ed25519.pub"
+  register: k0sctl_pubkey
+  become: false
+  run_once: true
+  delegate_to: "{{ k0sctl_runner }}"
+- name: Add the key into authorized_keys on every node
+  ansible.builtin.lineinfile:
+    path: "/home/{{ user }}/.ssh/authorized_keys"
+    line: "{{ k0sctl_pubkey.content | b64decode | trim }}"
+  become: false
+  run_once: true
+  delegate_to: "{{ item }}"
+  loop: "{{ groups['all'] }}"
+- name: k0sctl apply
+  ansible.builtin.command:
+      cmd: /usr/local/bin/k0sctl apply --config /data/k0s/k0sctl.yaml
+      chdir: /data/k0s
+  become: false
+  run_once: true
+  delegate_to: "{{ k0sctl_runner }}"
+- name: Check if kubelet.conf points to localhost
+  ansible.builtin.command:
+    cmd: "grep -q 'server: https://localhost:6443' /var/lib/k0s/kubelet.conf"
+  register: kubelet_localhost
+  changed_when: false
+  failed_when: false
+- name: Regenerate kubelet.conf
+  ansible.builtin.shell: |
+    mv /var/lib/k0s/kubelet.conf /var/lib/k0s/kubelet.conf.bak
+    systemctl restart k0scontroller
+    for i in $(seq 1 30); do
+      [ -f /var/lib/k0s/kubelet.conf ] && exit 0
+      sleep 3
+    done
+    exit 1
+  when: kubelet_localhost.rc == 0
+  throttle: 1
+- name: Label all nodes as workers
+  ansible.builtin.command:
+    cmd: k0s kubectl label nodes --all node-role.kubernetes.io/worker= --overwrite
+  register: worker_label
+  changed_when: "' labeled' in worker_label.stdout"
+  run_once: true
+  delegate_to: "{{ k0sctl_runner }}"

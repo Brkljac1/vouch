@@ -1,0 +1,5 @@
+- name: Go installation
+  hosts: all
+  become: true
+  roles:
+    - go

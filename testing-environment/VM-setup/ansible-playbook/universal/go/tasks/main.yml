@@ -1,0 +1,29 @@
+---
+- name: Check Go version
+  ansible.builtin.command: /usr/local/go/bin/go version
+  register: go_installed
+  changed_when: false
+  failed_when: false
+- name: Download GO {{ go_version }}
+  when: ("go" ~ go_version ~ " ") not in (go_installed.stdout | default(''))
+  block:
+    - name: Delete old installation
+      ansible.builtin.file:
+        path: /usr/local/go
+        state: absent
+    - name: Download go archive
+      ansible.builtin.get_url:
+        url: "https://go.dev/dl/go{{ go_version }}.linux-{{ go_arch }}.tar.gz"
+        dest: "/tmp/go{{ go_version }}.linux-{{ go_arch }}.tar.gz"
+        mode: "0644"
+    - name: Extract go
+      ansible.builtin.unarchive:
+        src: "/tmp/go{{ go_version }}.linux-{{ go_arch }}.tar.gz"
+        dest: /usr/local
+        remote_src: true
+    - name: Update bashrc PATH
+      ansible.builtin.copy:
+        dest: /etc/profile.d/go.sh
+        content: |
+          export PATH=$PATH:/usr/local/go/bin
+        mode: "0644"

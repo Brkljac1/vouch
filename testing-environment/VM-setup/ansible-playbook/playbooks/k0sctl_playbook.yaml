@@ -1,0 +1,5 @@
+- name: k0sctl installation
+  hosts: masters
+  become: true
+  roles:
+    - k0sctl

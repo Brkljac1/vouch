@@ -1,0 +1,8 @@
+# variables for flux
+
+flux_git_url: "ssh://git/repo/url"
+flux_branch: <branch>
+flux_path: <path/in/repo>
+flux_key_path: /root/.ssh/flux-deploy-key
+flux_version: "2.10.0"
+flux_arch: "amd64"

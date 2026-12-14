@@ -1,0 +1,84 @@
+apiVersion: k0sctl.k0sproject.io/v1beta1
+kind: Cluster
+metadata:
+  name: k0s-cluster
+spec:
+  hosts:
+    - ssh:
+          address: "{{ k0s_master_1 }}"
+          user: "{{ user }}"
+          port: 22
+          keyPath: "/home/{{ user }}/.ssh/id_ed25519"
+      role: controller+worker
+      noTaints: true
+      installFlags:
+        - --no-taints
+        - --kubelet-extra-args=--node-ip={{ k0s_master_1 }}
+      privateAddress: "{{ k0s_master_1 }}"
+    - ssh:
+          address: "{{ k0s_master_2 }}"
+          user: "{{ user }}"
+          port: 22
+          keyPath: "/home/{{ user }}/.ssh/id_ed25519"
+      role: controller+worker
+      noTaints: true
+      installFlags:
+        - --no-taints
+        - --kubelet-extra-args=--node-ip={{ k0s_master_2 }}
+      privateAddress: "{{ k0s_master_2 }}"
+    - ssh:
+          address: "{{ k0s_master_3 }}"
+          user: "{{ user }}"
+          port: 22
+          keyPath: "/home/{{ user }}/.ssh/id_ed25519"
+      role: controller+worker
+      noTaints: true
+      installFlags:
+        - --no-taints
+        - --kubelet-extra-args=--node-ip={{ k0s_master_3 }}
+      privateAddress: "{{ k0s_master_3 }}"
+    - ssh:
+          address: "{{ k0s_worker_1 }}"
+          user: "{{ user }}"
+          port: 22
+          keyPath: "/home/{{ user }}/.ssh/id_ed25519"
+      role: worker
+      installFlags:
+        - --kubelet-extra-args=--node-ip={{ k0s_worker_1 }}
+      privateAddress: "{{ k0s_worker_1 }}"
+    - ssh:
+          address: "{{ k0s_worker_2 }}"
+          user: "{{ user }}"
+          port: 22
+          keyPath: "/home/{{ user }}/.ssh/id_ed25519"
+      role: worker
+      installFlags:
+        - --kubelet-extra-args=--node-ip={{ k0s_worker_2 }}
+      privateAddress: "{{ k0s_worker_2 }}"
+  k0s:
+    version:  "{{ k0s_version }}"
+    config:
+      apiVersion: k0s.k0sproject.io/v1beta1
+      kind: ClusterConfig
+      metadata:
+        name: k0s
+      spec:
+        api:
+          sans:
+            - "{{ k0s_external_address }}"
+        network:
+          nodeLocalLoadBalancing:
+            enabled: true
+            type: EnvoyProxy
+          controlPlaneLoadBalancing:
+            enabled: true
+            type: Keepalived
+            keepalived:
+              vrrpInstances:
+                - virtualIPs: ["{{ k0s_virtual_ips }}"]
+                  interface: eth1
+                  authPass: "{{ k0s_keepalived_auth_pass }}"
+        workerProfiles:
+          - name: default
+            values:
+              maxPods: {{ max_pods }}

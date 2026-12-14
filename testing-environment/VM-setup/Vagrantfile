@@ -1,0 +1,31 @@
+VM_NAME = "k0s"
+VM_IP   = "192.168.56.10"
+NETMASK = "255.255.255.0"
+PUBKEY  = "~/.ssh/id_ed25519.pub"
+VM_NAME = "k0s"
+pubkey = File.read(File.expand_path(PUBKEY)).strip
+
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-26.04"
+  config.vm.hostname = VM_NAME
+  config.vm.network "private_network", ip: VM_IP, netmask: NETMASK
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name   = VM_NAME
+    vb.memory = 6144 
+    vb.cpus   = 2
+  end
+
+  if File.exist?(PUBKEY)
+    pubkey = File.read(PUBKEY).strip
+    config.vm.provision "shell", inline: <<-SHELL
+      mkdir -p /home/vagrant/.ssh
+      chmod 700 /home/vagrant/.ssh
+      grep -qxF '#{pubkey}' /home/vagrant/.ssh/authorized_keys || \
+        echo '#{pubkey}' >> /home/vagrant/.ssh/authorized_keys
+      chmod 600 /home/vagrant/.ssh/authorized_keys
+      chown -R vagrant:vagrant /home/vagrant/.ssh
+    SHELL
+  end
+end

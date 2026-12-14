@@ -1,0 +1,19 @@
+---
+# tasks file for metallb
+- name: Apply metallb-native manifest
+  ansible.builtin.command:
+    cmd: k0s kubectl apply -f "{{ metallb_manifest }}"
+  become: true
+  run_once: true
+  delegate_to: "{{ groups['masters'][0] }}"
+  register: apply_url
+  changed_when: "'created' in apply_url.stdout or 'configured' in apply_url.stdout"
+- name: apply ip pool
+  ansible.builtin.command: 
+    cmd: k0s kubectl apply -f -
+    stdin: "{{ lookup('ansible.builtin.template', 'metallb.yaml.j2') }}"
+  become: true
+  run_once: true
+  delegate_to: "{{ groups['masters'][0] }}"
+  register: apply_file
+  changed_when: "'created' in apply_file.stdout or 'configured' in apply_file.stdout"

@@ -1,0 +1,2 @@
+- ansible.builtin.import_playbook: go_playbook.yaml
+- ansible.builtin.import_playbook: k0sctl_playbook.yaml

@@ -1,0 +1,40 @@
+user: "vagrant"
+group: "vagrant"
+
+
+# variables for go
+go_version: "1.23.5"
+go_arch: "amd64"
+
+
+# variables for ingress-nginx
+
+
+
+# variables for storage
+
+directpv_version: "4.1.6"
+directpv_arch: "linux_amd64"
+directpv_url: "https://github.com/minio/directpv/releases/download/v{{ directpv_version }}/kubectl-directpv_{{ directpv_version }}_{{ directpv_arch }}"
+directpv_size: "20g"
+
+
+# variables for metallb
+
+metallb_ip_range: "192.168.56.200-192.168.56.210"
+metallb_version: "0.14.9"
+metallb_manifest: "https://raw.githubusercontent.com/metallb/metallb/v{{ metallb_version }}/config/manifests/metallb-native.yaml"
+
+# variables for k0sctl
+
+k0sctl_runner: "master-1"
+k0s_master_1: "192.168.56.10"
+k0s_master_2: "192.168.56.11"
+k0s_master_3: "192.168.56.12"
+k0s_worker_1: "192.168.56.13"
+k0s_worker_2: "192.168.56.14"
+k0s_version: "v1.36.5+k0s.0"
+max_pods: 400
+k0s_external_address: "192.168.56.50"
+k0s_virtual_ips: "192.168.56.50/24"
+k0s_keepalived_auth_pass: "k0sVip01" # max 8 karaktera, promeni obavezno!!!

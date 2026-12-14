@@ -1,0 +1,46 @@
+---
+- name: Check if flux is installed
+  ansible.builtin.command: /usr/local/bin/flux --version
+  register: flux_installed
+  changed_when: false
+  failed_when: false
+- name: Install Flux CLI
+  ansible.builtin.unarchive:
+    src: "https://github.com/fluxcd/flux2/releases/download/v{{ flux_version }}/flux_{{ flux_version }}_linux_{{ flux_arch }}.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
+    include: [flux]
+    mode: "0755"
+  when: flux_version not in (flux_installed.stdout | default(''))
+- name: copy flux-cluster git private key
+  ansible.builtin.copy:
+    src: /home/katarina/.ssh/k0s_flux_system
+    dest: "{{ flux_key_path }}"
+    mode: "0600"
+  become: true
+  run_once: true
+  delegate_to: "{{ groups['masters'][0] }}"
+- name: Flux bootstrap
+  ansible.builtin.command:
+    argv:
+      - flux
+      - bootstrap
+      - git
+      - "--url={{ flux_git_url }}"
+      - "--branch={{ flux_branch }}"
+      - "--private-key-file={{ flux_key_path }}"
+      - --components-extra=image-reflector-controller,image-automation-controller
+      - "--path={{ flux_path }}"
+      - --silent
+  environment:
+    KUBECONFIG: /var/lib/k0s/pki/admin.conf
+  become: true
+  run_once: true
+  delegate_to: "{{ groups['masters'][0] }}"
+- name: delete flux-cluster git key
+  ansible.builtin.file:
+    path: "{{ flux_key_path }}"
+    state: absent
+  become: true
+  delegate_to: "{{ groups['masters'][0] }}"
+  run_once: true
